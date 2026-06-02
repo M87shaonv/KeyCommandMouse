@@ -1,0 +1,325 @@
+<Window x:Class="KeyCommandMouse.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:KeyCommandMouse"
+        xmlns:models="clr-namespace:KeyCommandMouse.Models"
+        mc:Ignorable="d"
+        Title="🔧 键盘鼠标映射工具"
+        Height="560" Width="720"
+        MinHeight="460" MinWidth="580"
+        WindowStartupLocation="CenterScreen"
+        Background="#F0F0F0"
+        x:Name="MainWindowRoot"
+        Closing="Window_Closing">
+
+    <Window.Resources>
+        <!-- ToggleSwitch -->
+        <Style x:Key="ToggleSwitchStyle" TargetType="CheckBox">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Grid Cursor="Hand">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="SwitchBg" Grid.Column="0"
+                                    Width="44" Height="22" CornerRadius="11"
+                                    Background="#CCCCCC" Margin="0,0,6,0"/>
+                            <Border x:Name="SwitchThumb" Grid.Column="0"
+                                    Width="18" Height="18" CornerRadius="9"
+                                    Background="White"
+                                    HorizontalAlignment="Left" Margin="2,0,0,0"/>
+                            <ContentPresenter Grid.Column="1" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SwitchBg" Property="Background" Value="#BBBBBB"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="SwitchBg" Property="Background" Value="#4CAF50"/>
+                                <Setter TargetName="SwitchThumb" Property="Margin" Value="24,0,0,0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Delete button (red) -->
+        <Style x:Key="DeleteBtnStyle" TargetType="Button">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Background" Value="#E74C3C"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ToolTip" Value="删除此映射"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C0392B"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Button style: general action -->
+        <Style x:Key="ActionBtnStyle" TargetType="Button">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Background" Value="#3498DB"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#2980B9"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Background" Value="#95A5A6"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Small icon button -->
+        <Style x:Key="SmallBtnStyle" TargetType="Button">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="#E8E8E8" CornerRadius="3">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#D0D0D0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- 0: Toggles -->
+            <RowDefinition Height="Auto"/>  <!-- 1: Profile bar -->
+            <RowDefinition Height="Auto"/>  <!-- 2: Add button -->
+            <RowDefinition Height="*"/>     <!-- 3: Mapping list -->
+            <RowDefinition Height="Auto"/>  <!-- 4: Status -->
+        </Grid.RowDefinitions>
+
+        <!-- ═══ Row 0: Toggle bar ═══ -->
+        <Border Grid.Row="0" Background="White" CornerRadius="8"
+                Padding="14,8" Margin="0,0,0,6"
+                BorderBrush="#DDD" BorderThickness="1">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox x:Name="ToggleGlobalEnabled"
+                          Style="{StaticResource ToggleSwitchStyle}"
+                          VerticalAlignment="Center" Margin="0,0,16,0"
+                          Checked="ToggleGlobalEnabled_Changed"
+                          Unchecked="ToggleGlobalEnabled_Changed">
+                    <TextBlock Text="启用映射" FontSize="12" Foreground="#444"/>
+                </CheckBox>
+
+                <CheckBox x:Name="ToggleShowOverlay"
+                          Style="{StaticResource ToggleSwitchStyle}"
+                          VerticalAlignment="Center"
+                          Checked="ToggleShowOverlay_Changed"
+                          Unchecked="ToggleShowOverlay_Changed">
+                    <TextBlock Text="显示映射位置" FontSize="12" Foreground="#444"/>
+                </CheckBox>
+            </StackPanel>
+        </Border>
+
+        <!-- ═══ Row 1: Profile bar ═══ -->
+        <Border Grid.Row="1" Background="White" CornerRadius="8"
+                Padding="10,6" Margin="0,0,0,6"
+                BorderBrush="#DDD" BorderThickness="1">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="📂" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0"/>
+
+                <!-- Previous profile -->
+                <Button Content="◀" Style="{StaticResource SmallBtnStyle}"
+                        Click="BtnPrevProfile_Click" ToolTip="上一个配置 (空格键快速切换)"/>
+
+                <!-- Profile name -->
+                <TextBlock x:Name="TxtProfileName"
+                           Text="默认"
+                           FontSize="13" FontWeight="Bold"
+                           Foreground="#333"
+                           VerticalAlignment="Center"
+                           Margin="8,0"
+                           MinWidth="60"
+                           TextAlignment="Center"
+                           ToolTip="当前映射配置。按空格键快速切换。"/>
+
+                <!-- Next profile -->
+                <Button Content="▶" Style="{StaticResource SmallBtnStyle}"
+                        Click="BtnNextProfile_Click" ToolTip="下一个配置 (空格键快速切换)"/>
+
+                <!-- Profile counter -->
+                <TextBlock x:Name="TxtProfileCounter"
+                           Text=""
+                           FontSize="11" Foreground="#999"
+                           VerticalAlignment="Center" Margin="8,0,0,0"/>
+
+                <!-- Separator -->
+                <Separator Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}"
+                           Margin="10,0"/>
+
+                <!-- Add profile -->
+                <Button Content="➕ 新建" Style="{StaticResource ActionBtnStyle}"
+                        Background="#27AE60" Height="24" FontSize="11"
+                        Click="BtnAddProfile_Click" ToolTip="创建新的映射配置"/>
+
+                <!-- Rename -->
+                <Button Content="✏ 重命名" Style="{StaticResource ActionBtnStyle}"
+                        Background="#2980B9" Height="24" FontSize="11" Margin="4,0"
+                        Click="BtnRenameProfile_Click" ToolTip="重命名当前配置"/>
+
+                <!-- Delete profile -->
+                <Button Content="🗑 删除" Style="{StaticResource ActionBtnStyle}"
+                        Background="#E74C3C" Height="24" FontSize="11"
+                        Click="BtnDeleteProfile_Click" ToolTip="删除当前配置"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ═══ Row 2: Add + hint ═══ -->
+        <Border Grid.Row="2" Background="White" CornerRadius="8"
+                Padding="10,6" Margin="0,0,0,6"
+                BorderBrush="#DDD" BorderThickness="1">
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="BtnAddMapping"
+                        Content="➕ 添加新映射"
+                        Style="{StaticResource ActionBtnStyle}"
+                        Height="30" FontSize="12" FontWeight="Bold"
+                        Background="#27AE60"
+                        Click="BtnAddMapping_Click"
+                        ToolTip="点击后按下一个键来绑定，然后点击屏幕选取位置"/>
+                <TextBlock x:Name="TxtAddHint" Text=""
+                           FontSize="11" Foreground="#E67E22"
+                           VerticalAlignment="Center" Margin="12,0,0,0"
+                           FontWeight="SemiBold"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ═══ Row 3: Mapping list ═══ -->
+        <Border Grid.Row="3" Background="White" CornerRadius="8" Padding="2"
+                BorderBrush="#DDD" BorderThickness="1">
+            <Grid>
+                <TextBlock x:Name="TxtEmptyHint"
+                           Text="还没有映射。点击上方「添加新映射」按钮开始！"
+                           FontSize="14" Foreground="#999"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Visibility="Visible"/>
+
+                <ListView x:Name="MappingListView"
+                          BorderThickness="0" Background="Transparent"
+                          SelectionMode="Single"
+                          HorizontalContentAlignment="Stretch"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          Visibility="Collapsed">
+                    <ListView.ItemTemplate>
+                        <DataTemplate DataType="models:KeyMapping">
+                            <Border Padding="6,3" BorderBrush="#EEE" BorderThickness="0,0,0,1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="100"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="100"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Background="#EEF2FF"
+                                            CornerRadius="4" Padding="6,3"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding KeyName}" FontSize="12"
+                                                   FontWeight="Bold" Foreground="#4A55A2"
+                                                   HorizontalAlignment="Center"/>
+                                    </Border>
+
+                                    <TextBlock Grid.Column="1" Text=" → " FontSize="12"
+                                               Foreground="#999" VerticalAlignment="Center"
+                                               Margin="4,0"/>
+
+                                    <Border Grid.Column="2" Background="#FFF3E0"
+                                            CornerRadius="4" Padding="6,3"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DisplayPosition}" FontSize="12"
+                                                   Foreground="#E65100" FontFamily="Consolas"
+                                                   HorizontalAlignment="Center"/>
+                                    </Border>
+
+                                    <TextBlock Grid.Column="3"/>
+
+                                    <StackPanel Grid.Column="4" Orientation="Horizontal">
+                                        <CheckBox IsChecked="{Binding IsEnabled}"
+                                                  VerticalAlignment="Center" Margin="0,0,4,0"
+                                                  ToolTip="启用/禁用此映射"
+                                                  Checked="MappingEnable_Changed"
+                                                  Unchecked="MappingEnable_Changed"/>
+                                        <Button Content="📍 选取位置"
+                                                Style="{StaticResource ActionBtnStyle}"
+                                                Background="#8E44AD"
+                                                Margin="0,0,2,0"
+                                                Click="BtnPickPosition_Click"
+                                                Tag="{Binding}"
+                                                ToolTip="点击屏幕选取新位置"/>
+                                        <Button Content="✕"
+                                                Style="{StaticResource DeleteBtnStyle}"
+                                                Click="BtnDeleteMapping_Click"
+                                                Tag="{Binding}"
+                                                ToolTip="删除此映射"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Border>
+
+        <!-- ═══ Row 4: Status bar ═══ -->
+        <Border Grid.Row="4" Background="#F8F8F8" CornerRadius="4"
+                Padding="10,5" Margin="0,6,0,0">
+            <StackPanel Orientation="Horizontal">
+                <Ellipse x:Name="StatusDot" Width="8" Height="8"
+                         Fill="#4CAF50" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TxtStatus" Text="就绪"
+                           FontSize="11" Foreground="#666" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TxtMappingCount" Text=""
+                           FontSize="11" Foreground="#999"
+                           VerticalAlignment="Center" Margin="14,0,0,0"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
